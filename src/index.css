@@ -1,0 +1,153 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Manrope", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: var(--clinic-canvas);
+  --color-surface: var(--clinic-surface);
+  --color-surface-subtle: var(--clinic-surface-subtle);
+  --color-primary: var(--clinic-primary);
+  --color-primary-hover: var(--clinic-primary-hover);
+  --color-deep: var(--clinic-deep);
+  --color-soft: var(--clinic-soft);
+  --color-border-hairline: var(--clinic-border);
+  --color-ink: var(--clinic-text);
+  --color-muted: var(--clinic-muted);
+}
+
+:root {
+  --clinic-canvas: #F5FAFE;
+  --clinic-surface: #FFFFFF;
+  --clinic-surface-subtle: #EFF6FC;
+  --clinic-primary: #4B9FD8;
+  --clinic-primary-hover: #3688C2;
+  --clinic-deep: #1E557A;
+  --clinic-soft: #E5F3FC;
+  --clinic-border: #D7E6F0;
+  --clinic-text: #263746;
+  --clinic-muted: #6B7D8C;
+}
+
+:root[data-accent="cobalt"] {
+  --clinic-primary: #2D6FB8;
+  --clinic-primary-hover: #215794;
+  --clinic-deep: #163C66;
+  --clinic-soft: #E6EFFA;
+}
+
+:root[data-accent="slate"] {
+  --clinic-primary: #3F7FA6;
+  --clinic-primary-hover: #2F6687;
+  --clinic-deep: #1D3E53;
+  --clinic-soft: #E8F1F6;
+}
+
+.dark {
+  --clinic-canvas: #0E1720;
+  --clinic-surface: #152230;
+  --clinic-surface-subtle: #1B2B3C;
+  --clinic-primary: #5BAFE8;
+  --clinic-primary-hover: #73BDEF;
+  --clinic-deep: #CBE6FA;
+  --clinic-soft: #1B3347;
+  --clinic-border: #26394B;
+  --clinic-text: #EDF4FA;
+  --clinic-muted: #96AAB9;
+}
+
+.dark[data-accent="cobalt"] {
+  --clinic-primary: #5A9CE6;
+  --clinic-primary-hover: #75AFEE;
+  --clinic-soft: #1A2F4A;
+}
+
+.dark[data-accent="slate"] {
+  --clinic-primary: #6AA7CA;
+  --clinic-primary-hover: #83B8D6;
+  --clinic-soft: #1C313E;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--clinic-canvas);
+    color: var(--clinic-text);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: var(--clinic-canvas);
+    color: var(--clinic-text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Focus visibility */
+:focus-visible {
+  outline: 2px solid var(--clinic-primary);
+  outline-offset: 2px;
+}
+
+/* Clean scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--clinic-border);
+  border-radius: 4px;
+}
+
+/* Print stylesheet for prescriptions, invoices, and register */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  body {
+    background: #FFFFFF !important;
+    color: #1A2633 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-area {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #FFFFFF !important;
+    color: #1A2633 !important;
+    overflow: visible !important;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

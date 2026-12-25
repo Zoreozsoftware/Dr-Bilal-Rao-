@@ -1,0 +1,450 @@
+{
+  "entities": {
+    "PublicClinicProfile": {
+      "title": "PublicClinicProfile",
+      "description": "Publicly visible non-PII clinic details, doctor cards, and weekly schedule.",
+      "type": "object",
+      "properties": {
+        "clinicName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "tagline": { "type": "string", "maxLength": 240 },
+        "intro": { "type": "string", "maxLength": 1200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "whatsapp": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 300 },
+        "mapUrl": { "type": "string", "maxLength": 400 },
+        "portalGuidance": { "type": "string", "maxLength": 600 },
+        "disclaimer": { "type": "string", "maxLength": 800 },
+        "privacyNotice": { "type": "string", "maxLength": 800 },
+        "doctors": { "type": "array", "description": "Bounded list up to 6 public doctor profiles." },
+        "weeklySchedule": { "type": "array", "description": "Bounded list up to 7 schedule rows." },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["clinicName", "tagline", "intro", "phone", "whatsapp", "address", "mapUrl", "portalGuidance", "disclaimer", "privacyNotice", "doctors", "weeklySchedule", "updatedAt", "updatedBy"]
+    },
+    "ClinicSettings": {
+      "title": "ClinicSettings",
+      "description": "Internal clinic configuration, timezone, currency, defaults, and thresholds.",
+      "type": "object",
+      "properties": {
+        "clinicName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "timezone": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "currency": { "type": "string", "enum": ["PKR", "USD", "GBP", "AED"] },
+        "defaultConsultationFeeMinor": { "type": "integer" },
+        "defaultLowStockThreshold": { "type": "integer" },
+        "prescriptionHeader": { "type": "string", "maxLength": 300 },
+        "prescriptionFooter": { "type": "string", "maxLength": 400 },
+        "autoDeductStockOnPrescription": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["clinicName", "timezone", "currency", "defaultConsultationFeeMinor", "defaultLowStockThreshold", "prescriptionHeader", "prescriptionFooter", "autoDeductStockOnPrescription", "updatedAt", "updatedBy"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated staff account with RBAC role, status, and appearance preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["owner_admin", "doctor", "staff", "receptionist", "pharmacy_staff", "finance_staff", "pending"] },
+        "status": { "type": "string", "enum": ["active", "inactive", "pending"] },
+        "themeMode": { "type": "string", "enum": ["light", "dark"] },
+        "accentTheme": { "type": "string", "enum": ["sky", "cobalt", "slate"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "status", "themeMode", "accentTheme", "createdAt", "updatedAt"]
+    },
+    "StaffDirectoryEntry": {
+      "title": "StaffDirectoryEntry",
+      "description": "Minimal non-PII practitioner directory entry for UI dropdowns.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["owner_admin", "doctor", "staff", "receptionist", "pharmacy_staff", "finance_staff", "pending"] },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "active", "updatedAt"]
+    },
+    "AppointmentRequest": {
+      "title": "AppointmentRequest",
+      "description": "Publicly submitted appointment or callback request (no medical record exposure).",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "preferredDay": { "type": "string", "maxLength": 60 },
+        "preferredTime": { "type": "string", "maxLength": 60 },
+        "reason": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["pending", "contacted", "booked", "closed"] },
+        "convertedPatientId": { "type": "string", "maxLength": 128 },
+        "convertedTokenId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "phone", "preferredDay", "preferredTime", "reason", "status", "createdAt"]
+    },
+    "Counter": {
+      "title": "Counter",
+      "description": "Atomic sequential counter for patient codes, invoice numbers, and daily OPD tokens.",
+      "type": "object",
+      "properties": {
+        "value": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["value", "updatedAt"]
+    },
+    "Patient": {
+      "title": "Patient",
+      "description": "Patient demographic record with unique immutable code and soft-archive lifecycle.",
+      "type": "object",
+      "properties": {
+        "patientCode": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "age": { "type": "integer" },
+        "dob": { "type": "string", "maxLength": 16 },
+        "gender": { "type": "string", "enum": ["male", "female", "other"] },
+        "phone": { "type": "string", "minLength": 5, "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 300 },
+        "category": { "type": "string", "enum": ["OPD", "Chronic"] },
+        "guardianName": { "type": "string", "maxLength": 120 },
+        "guardianPhone": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["active", "archived"] },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["patientCode", "fullName", "age", "dob", "gender", "phone", "address", "category", "guardianName", "guardianPhone", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "OpdToken": {
+      "title": "OpdToken",
+      "description": "Daily sequential OPD queue token linked to a patient.",
+      "type": "object",
+      "properties": {
+        "clinicDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "tokenNumber": { "type": "integer" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientCode": { "type": "string", "maxLength": 32 },
+        "patientName": { "type": "string", "maxLength": 120 },
+        "source": { "type": "string", "enum": ["walk_in", "offline", "online_qr"] },
+        "status": { "type": "string", "enum": ["waiting", "in_consultation", "completed", "cancelled"] },
+        "practitionerId": { "type": "string", "maxLength": 128 },
+        "practitionerName": { "type": "string", "maxLength": 120 },
+        "issueNote": { "type": "string", "maxLength": 240 },
+        "consultationId": { "type": "string", "maxLength": 128 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clinicDate", "tokenNumber", "patientId", "patientCode", "patientName", "source", "status", "practitionerId", "practitionerName", "issueNote", "consultationId", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Consultation": {
+      "title": "Consultation",
+      "description": "Clinical consultation with vitals, complaints, remedies, dietary advice, and billing summary.",
+      "type": "object",
+      "properties": {
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientCode": { "type": "string", "maxLength": 32 },
+        "patientName": { "type": "string", "maxLength": 120 },
+        "tokenId": { "type": "string", "maxLength": 128 },
+        "practitionerId": { "type": "string", "maxLength": 128 },
+        "practitionerName": { "type": "string", "maxLength": 120 },
+        "visitDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "caseType": { "type": "string", "enum": ["acute", "chronic", "follow_up"] },
+        "templateName": { "type": "string", "maxLength": 100 },
+        "bp": { "type": "string", "maxLength": 24 },
+        "pulse": { "type": "string", "maxLength": 24 },
+        "temperature": { "type": "string", "maxLength": 24 },
+        "weight": { "type": "string", "maxLength": 24 },
+        "complaints": { "type": "string", "maxLength": 2000 },
+        "clinicalProgress": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["draft", "finalised"] },
+        "clinicalNotes": { "type": "string", "maxLength": 2000 },
+        "dietaryAdvice": { "type": "string", "maxLength": 1000 },
+        "followUpDate": { "type": "string", "maxLength": 16 },
+        "feeMinor": { "type": "integer" },
+        "paidMinor": { "type": "integer" },
+        "dueMinor": { "type": "integer" },
+        "version": { "type": "integer" },
+        "prescriptionItems": { "type": "array", "description": "Bounded up to 25 remedy items." },
+        "invoiceId": { "type": "string", "maxLength": 128 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["patientId", "patientCode", "patientName", "tokenId", "practitionerId", "practitionerName", "visitDate", "caseType", "templateName", "bp", "pulse", "temperature", "weight", "complaints", "clinicalProgress", "status", "clinicalNotes", "dietaryAdvice", "followUpDate", "feeMinor", "paidMinor", "dueMinor", "version", "prescriptionItems", "createdBy", "createdAt", "updatedAt"]
+    },
+    "PrescriptionRecord": {
+      "title": "PrescriptionRecord",
+      "description": "Staff-readable prescription summary separated from private clinical notes, vitals, complaints, and fees.",
+      "type": "object",
+      "properties": {
+        "consultationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientCode": { "type": "string", "maxLength": 32 },
+        "patientName": { "type": "string", "maxLength": 120 },
+        "tokenId": { "type": "string", "maxLength": 128 },
+        "practitionerId": { "type": "string", "maxLength": 128 },
+        "practitionerName": { "type": "string", "maxLength": 120 },
+        "visitDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "caseType": { "type": "string", "enum": ["acute", "chronic", "follow_up"] },
+        "status": { "type": "string", "enum": ["draft", "finalised"] },
+        "dietaryAdvice": { "type": "string", "maxLength": 1000 },
+        "followUpDate": { "type": "string", "maxLength": 16 },
+        "version": { "type": "integer" },
+        "prescriptionItems": { "type": "array", "description": "Bounded up to 25 remedy items." },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["consultationId", "patientId", "patientCode", "patientName", "tokenId", "practitionerId", "practitionerName", "visitDate", "caseType", "status", "dietaryAdvice", "followUpDate", "version", "prescriptionItems", "createdBy", "createdAt", "updatedAt"]
+    },
+    "PrescriptionVersion": {
+      "title": "PrescriptionVersion",
+      "description": "Immutable snapshot of a finalised prescription version.",
+      "type": "object",
+      "properties": {
+        "version": { "type": "integer" },
+        "reason": { "type": "string", "maxLength": 300 },
+        "prescriptionItems": { "type": "array" },
+        "dietaryAdvice": { "type": "string", "maxLength": 1000 },
+        "clinicalNotes": { "type": "string", "maxLength": 2000 },
+        "editorId": { "type": "string", "maxLength": 128 },
+        "editorName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["version", "reason", "prescriptionItems", "dietaryAdvice", "clinicalNotes", "editorId", "editorName", "createdAt"]
+    },
+    "FollowUp": {
+      "title": "FollowUp",
+      "description": "Scheduled patient follow-up record.",
+      "type": "object",
+      "properties": {
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientCode": { "type": "string", "maxLength": 32 },
+        "patientName": { "type": "string", "maxLength": 120 },
+        "consultationId": { "type": "string", "maxLength": 128 },
+        "lastVisitDate": { "type": "string", "maxLength": 16 },
+        "dueDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "status": { "type": "string", "enum": ["upcoming", "due", "overdue", "completed", "rescheduled"] },
+        "outcome": { "type": "string", "maxLength": 600 },
+        "assignedUserId": { "type": "string", "maxLength": 128 },
+        "assignedUserName": { "type": "string", "maxLength": 120 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["patientId", "patientCode", "patientName", "consultationId", "lastVisitDate", "dueDate", "status", "outcome", "assignedUserId", "assignedUserName", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Remedy": {
+      "title": "Remedy",
+      "description": "Homoeopathic remedy and potency stock catalogue item.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "potency": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "form": { "type": "string", "enum": ["globules", "dilution", "mother_tincture", "trituration", "syrup", "drops"] },
+        "unit": { "type": "string", "maxLength": 32 },
+        "quantity": { "type": "integer" },
+        "lowStockThreshold": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "potency", "form", "unit", "quantity", "lowStockThreshold", "active", "notes", "createdBy", "createdAt", "updatedAt"]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "description": "Audited inventory movement log (stock-in, stock-out, adjustment).",
+      "type": "object",
+      "properties": {
+        "remedyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "remedyName": { "type": "string", "maxLength": 120 },
+        "potency": { "type": "string", "maxLength": 32 },
+        "type": { "type": "string", "enum": ["in", "out", "adjustment"] },
+        "quantityDelta": { "type": "integer" },
+        "previousQty": { "type": "integer" },
+        "newQty": { "type": "integer" },
+        "reason": { "type": "string", "maxLength": 240 },
+        "actorId": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["remedyId", "remedyName", "potency", "type", "quantityDelta", "previousQty", "newQty", "reason", "actorId", "actorName", "createdAt"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Billing invoice using integer minor units (paisa/cents).",
+      "type": "object",
+      "properties": {
+        "invoiceNumber": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientCode": { "type": "string", "maxLength": 32 },
+        "patientName": { "type": "string", "maxLength": 120 },
+        "invoiceDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "lineItems": { "type": "array", "description": "Bounded up to 25 line items." },
+        "subtotalMinor": { "type": "integer" },
+        "discountMinor": { "type": "integer" },
+        "taxMinor": { "type": "integer" },
+        "totalMinor": { "type": "integer" },
+        "paidMinor": { "type": "integer" },
+        "dueMinor": { "type": "integer" },
+        "status": { "type": "string", "enum": ["unpaid", "partial", "paid", "void"] },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["invoiceNumber", "patientId", "patientCode", "patientName", "invoiceDate", "lineItems", "subtotalMinor", "discountMinor", "taxMinor", "totalMinor", "paidMinor", "dueMinor", "status", "notes", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Immutable payment receipt linked to an invoice.",
+      "type": "object",
+      "properties": {
+        "invoiceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceNumber": { "type": "string", "maxLength": 32 },
+        "patientId": { "type": "string", "maxLength": 128 },
+        "patientName": { "type": "string", "maxLength": 120 },
+        "amountMinor": { "type": "integer" },
+        "method": { "type": "string", "enum": ["cash", "bank_transfer", "card", "easypaisa", "jazzcash"] },
+        "reference": { "type": "string", "maxLength": 100 },
+        "paymentDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "recordedBy": { "type": "string", "maxLength": 128 },
+        "recordedByName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["invoiceId", "invoiceNumber", "patientId", "patientName", "amountMinor", "method", "reference", "paymentDate", "recordedBy", "recordedByName", "createdAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Clinic expense record using integer minor units.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["rent", "utilities", "remedies", "salaries", "maintenance", "other"] },
+        "amountMinor": { "type": "integer" },
+        "expenseDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "paymentMethod": { "type": "string", "enum": ["cash", "bank_transfer", "card", "easypaisa", "jazzcash"] },
+        "recordedBy": { "type": "string", "maxLength": 128 },
+        "recordedByName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["category", "amountMinor", "expenseDate", "description", "paymentMethod", "recordedBy", "recordedByName", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Append-only security and operations audit log.",
+      "type": "object",
+      "properties": {
+        "actorId": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 120 },
+        "action": { "type": "string", "maxLength": 64 },
+        "entity": { "type": "string", "maxLength": 64 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorId", "actorName", "action", "entity", "entityId", "summary", "createdAt"]
+    },
+    "PatientAccessToken": {
+      "title": "PatientAccessToken",
+      "description": "Scoped, revocable, expiring patient portal link metadata (stores SHA-256 hash only).",
+      "type": "object",
+      "properties": {
+        "patientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patientCode": { "type": "string", "maxLength": 32 },
+        "tokenHash": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "scope": { "type": "string", "enum": ["visit_summary", "prescription_view"] },
+        "expiresAt": { "type": "string", "maxLength": 40 },
+        "revoked": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["patientId", "patientCode", "tokenHash", "scope", "expiresAt", "revoked", "createdBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/public_clinic/{docId}": {
+      "schema": { "$ref": "#/entities/PublicClinicProfile" },
+      "description": "Non-PII public clinic website content."
+    },
+    "/settings/{docId}": {
+      "schema": { "$ref": "#/entities/ClinicSettings" },
+      "description": "Clinic operational defaults and thresholds."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Staff accounts and RBAC roles."
+    },
+    "/staff_directory/{uid}": {
+      "schema": { "$ref": "#/entities/StaffDirectoryEntry" },
+      "description": "Minimal non-PII practitioner picker entries."
+    },
+    "/appointments/{appointmentId}": {
+      "schema": { "$ref": "#/entities/AppointmentRequest" },
+      "description": "Publicly submitted appointment requests."
+    },
+    "/counters/{counterId}": {
+      "schema": { "$ref": "#/entities/Counter" },
+      "description": "Transactional sequence counters."
+    },
+    "/patients/{patientId}": {
+      "schema": { "$ref": "#/entities/Patient" },
+      "description": "Registered patients."
+    },
+    "/opd_tokens/{tokenId}": {
+      "schema": { "$ref": "#/entities/OpdToken" },
+      "description": "Daily OPD token queue entries."
+    },
+    "/consultations/{consultationId}": {
+      "schema": { "$ref": "#/entities/Consultation" },
+      "description": "Clinical consultations and prescriptions."
+    },
+    "/consultations/{consultationId}/versions/{versionId}": {
+      "schema": { "$ref": "#/entities/PrescriptionVersion" },
+      "description": "Immutable prescription version history (Doctor only)."
+    },
+    "/prescriptions/{prescriptionId}": {
+      "schema": { "$ref": "#/entities/PrescriptionRecord" },
+      "description": "Staff-readable prescription summary separated from private consultation data."
+    },
+    "/follow_ups/{followUpId}": {
+      "schema": { "$ref": "#/entities/FollowUp" },
+      "description": "Scheduled patient follow-ups."
+    },
+    "/remedies/{remedyId}": {
+      "schema": { "$ref": "#/entities/Remedy" },
+      "description": "Homoeopathic remedy and potency inventory."
+    },
+    "/stock_movements/{movementId}": {
+      "schema": { "$ref": "#/entities/StockMovement" },
+      "description": "Audited pharmacy stock movement log."
+    },
+    "/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "Patient invoices."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Recorded invoice payments."
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Clinic expenses."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Append-only operational audit logs."
+    },
+    "/patient_access_tokens/{tokenId}": {
+      "schema": { "$ref": "#/entities/PatientAccessToken" },
+      "description": "Scoped, revocable patient portal access token hashes."
+    }
+  }
+}

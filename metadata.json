@@ -1,0 +1,6 @@
+{
+  "name": "DR. Bilal Rao",
+  "description": "Public clinic website and homoeopathic practice management web application for DR. Bilal Rao.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
